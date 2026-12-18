@@ -1,0 +1,176 @@
+# Projektübergabe GRAF MNP / MIMOT NPA
+
+Stand: 18.12.2026 · Version **1.2.1** (Git-Tag `v1.2.1`) plus noch nicht committete Änderungen (siehe Abschnitt 7)
+
+Dieses Dokument erklärt, was das Projekt ist, wie man es baut, flasht und bedient, was läuft und was offen ist.
+
+---
+
+## 1. Worum geht es?
+
+Ein Prüfstand für Nadeln mit Drucksensor (Mimot). Eine Z-Achse mit Motor und Encoder fährt die Nadel auf ein Bauteil. Der Drucksensor erkennt die Berührung. Daraus misst das System:
+
+- **Test A:** Dauertest der Z-Achse (Auf/Ab-Zyklen, verlorene Schritte).
+- **Test B:** Dauertest „Bestücken“. Die Nadel setzt viele Male auf, dabei werden Aufsetzposition und Streuung gemessen. Davor laufen eine sanfte Antastung und die Aufnahme der Sensorkennlinie (Federweg, Spitzenspannung).
+- **SNO:** Prüfung der Lichtschranke (Schaltschwellen oben/unten, Hysterese, Nadel-oben-Position).
+- **Mimot-Prüfbericht:** Die PC-Software erstellt daraus einen abnahmefähigen Bericht als TXT und HTML mit allen Toleranzen.
+
+Das System besteht aus zwei Teilen:
+
+| Teil | Ordner | Was |
+|---|---|---|
+| Firmware | `Software/GRAF_MNPA/` | Läuft auf dem Controller-Board (STM32F746NGH, Cortex-M7) |
+| PC-Software „MnpControl“ | `SW_WIN/MnpControl/` | Windows-Oberfläche (WPF, .NET 8), steuert über USB-Seriell |
+
+Weitere Ordner:
+
+| Ordner | Inhalt |
+|---|---|
+| `Elektronik/` | Schaltpläne und Layouts: Controller, Netzteil, Steckerbelegung (Altium Designer, siehe `DXPPreferences1.DXPPrf`) |
+| `DOKU-STUFF/` | Dokumentation und Fotos |
+| `Gantt/` | Projektplan (`MIMOT_NPA.gan` für GanttProject, außerdem als PDF) |
+| `CLAUDE.md`, `AGENTS.md` | Regeln für KI-Assistenten. `CLAUDE.md` listet auch die **geschützten Kernfunktionen und Grenzwerte** und ist für Menschen ebenso lesenswert. |
+
+---
+
+## 2. Benötigte Software
+
+| Zweck | Software | Hinweis |
+|---|---|---|
+| Firmware bauen, debuggen | **STM32CubeIDE 2.2.0** | Installiert unter `C:\ST\STM32CubeIDE_2.2.0\`. Enthält den Compiler (GNU Tools for STM32 14.3, `arm-none-eabi-gcc`), `make` und den STM32CubeProgrammer. |
+| Pins und Takt ändern | STM32CubeMX (in der CubeIDE enthalten) | Datei `GRAF_MNPA.ioc` |
+| Flashen | **STM32CubeProgrammer** (in der CubeIDE enthalten, v2.23) | Alternativ J-Link-Software von SEGGER |
+| Debug-Adapter | **SEGGER J-Link** (Hardware) und J-Link-Treiber | Am SWD-Anschluss des Boards |
+| PC-Software bauen | **.NET 8 SDK** (`dotnet`) | Alternativ Visual Studio 2022 mit „.NET Desktop“; Projektmappe `MnpControl.sln` |
+| Editor (optional) | VS Code | `.vscode/tasks.json` enthält fertige Build- und Flash-Tasks |
+| Versionsverwaltung | Git | Repository: `https://github.com/marka87/GRAF_MNP` |
+| USB-Seriell-Treiber | Treiber des USB-Seriell-Wandlers | Am Entwicklungs-PC erscheint er als „USB Serial Port (COM5)“ |
+
+---
+
+## 3. Firmware bauen und flashen
+
+### Bauen
+**Variante A, CubeIDE (am einfachsten):** Den Ordner `Software/GRAF_MNPA` als Projekt importieren und mit dem Hammer-Symbol bauen (Konfiguration „Debug“).
+
+**Variante B, VS Code:** Task **„STM32: Build Debug (CubeIDE)“** ausführen. Er startet die CubeIDE ohne Oberfläche. Pfade stehen in `.vscode/settings.json` und müssen eventuell an den PC angepasst werden.
+
+**Variante C, Kommandozeile:** Funktioniert erst, wenn der Ordner `Debug/` existiert, also nach Variante A oder B. Denn `Debug/` ist nicht im Git.
+```powershell
+$P="C:\ST\STM32CubeIDE_2.2.0\STM32CubeIDE\plugins"
+$env:PATH="$P\com.st.stm32cube.ide.mcu.externaltools.gnu-tools-for-stm32.14.3.rel1.win32_1.0.100.202602081740\tools\bin;$P\com.st.stm32cube.ide.mcu.externaltools.make.win32_2.2.200.202604021615\tools\bin;$env:PATH"
+make -C Software/GRAF_MNPA/Debug -j8 all
+```
+Erwartet werden **0 Fehler und 0 Warnungen**. Ergebnis ist `Software/GRAF_MNPA/Debug/GRAF_MNPA.elf`.
+
+### Flashen
+J-Link anschließen und die Versorgung des Boards einschalten. Dann:
+
+- In VS Code den Task **„STM32: Flash Debug (CubeProgrammer)“** ausführen. Er baut, flasht, verifiziert und setzt das Board per Hardware-Reset zurück (`-hardRst`).
+- Oder auf der Kommandozeile:
+  ```powershell
+  STM32_Programmer_CLI.exe -c port=JLINK index=0 -d Software\GRAF_MNPA\Debug\GRAF_MNPA.elf -v -hardRst
+  ```
+
+> **Achtung:** Mit `-rst` statt `-hardRst` bleibt das Board nach dem Flashen angehalten und startet nicht. In dem Fall erneut aufrufen: `STM32_Programmer_CLI.exe -c port=JLINK index=0 -hardRst`
+
+---
+
+## 4. PC-Software bauen und starten
+
+```powershell
+dotnet build SW_WIN/MnpControl/MnpControl.csproj -c Release
+```
+Danach `SW_WIN\MnpControl\bin\Release\net8.0-windows\MnpControl.exe` starten. Der Fenstertitel zeigt die Version.
+
+---
+
+## 5. Bedienung (Kurzfassung)
+
+1. Board einschalten und USB verbinden. In MnpControl den COM-Port wählen und verbinden (115200 Baud, 8N1).
+2. **Referenzieren** (Referenzlauf). Ohne Referenzierung meldet der Controller „Bitte Referenzieren“.
+3. Test A, Test B oder einen **Mimot-Test** starten. Beim Mimot-Test fragt ein Dialog Prüfling und mechanische Checkliste ab. Am Ende speichert die Software den Prüfbericht als TXT und HTML.
+4. **Stopp** bricht ab. Die Achse wird dabei aktiv auf ihrer Position gehalten und sackt nicht ab.
+
+Wichtige serielle Befehle, falls man ohne GUI testen will (jeweils mit `\n` abschließen):
+
+| Befehl | Funktion |
+|---|---|
+| `s` | Referenzlauf starten |
+| `TA=n` / `TB=n` | Test A / Test B mit n Zyklen |
+| `CFG_TB:...` / `CFG_TB?` | Test-B-Parameter setzen / abfragen |
+| `q` | Stopp |
+| `SNO?` | SNO-Werte abfragen |
+| `PP?` `PV?` `V?` `L?` `CFG?` | Regler- und Statuswerte abfragen (nur lesen) |
+| `Z1500` | Z-Achse auf Position 1500 fahren |
+| `r` | Relais an/aus |
+| `DUMP_TRACE` | Trace-Daten ausgeben |
+
+Im Leerlauf schickt der Controller laufend Statuszeilen der Form `1;0.032;0;1;0;2.500`.
+
+---
+
+## 6. Wo steht was im Code?
+
+**Firmware** (`Software/GRAF_MNPA/Core/Src/`):
+
+| Datei | Inhalt |
+|---|---|
+| `main.c` | Hauptschleife, Auswertung der seriellen Befehle |
+| `test_run.c/.h` | **Kernstück:** Test A und B, Antastung, Kalibrierung, Streuung, Schutzabschaltungen |
+| `Z_PID_Control.c`, `PID_Control.c` | Positions- und Geschwindigkeitsregler der Z-Achse (Geschwindigkeitsstufen) |
+| `Reference_Run.c` | Referenzfahrt |
+| `encoder.c` | Encoder-Auswertung |
+| `ADC_read.c` | Drucksensor und weitere Analogwerte |
+| `AD5684RARUZ.c` | DAC-Ansteuerung |
+| `d_mot_control.c` | Motoransteuerung |
+| `display.c`, `handle_button.c` | Anzeige und Tasten am Gerät |
+| `main.h` | `FIRMWARE_VERSION` |
+
+**PC-Software** (`SW_WIN/MnpControl/`):
+
+| Datei | Inhalt |
+|---|---|
+| `MainWindow.xaml(.cs)` | Hauptfenster, serielle Verbindung, Auswertung der Telegramme, Diagramme |
+| `MimotTestDialog.xaml(.cs)` | Dialog vor dem Mimot-Test |
+| `MimotReportGenerator.cs`, `MimotReportModel.cs` | Prüfbericht und Toleranzen |
+| `HybridTuningWindow.xaml(.cs)` | Fenster zum Einstellen der Regler |
+
+> **Wichtig:** Abschnitt 1 von `CLAUDE.md` listet Funktionen und Grenzwerte, die **nicht** entfernt werden dürfen: sanfte Antastung, Grenzen des Drucksensors (4700 mV, Headroom), Kalibrierung mit 4-facher Abschaltung, Toleranzen im Prüfbericht, Stall-Schutz. Vor jeder Änderung dort nachlesen.
+
+---
+
+## 7. Programmstand
+
+**Freigegebener Stand: v1.2.1** (Tag `v1.2.1`, Branch `main`, auf GitHub gepusht). Das funktioniert:
+- Referenzlauf, Test A, Test B mit Antastung, Kalibrierung und Streuungsmessung
+- SNO-Prüfung
+- Mimot-Prüfbericht als TXT und HTML
+- Schutzfunktionen: Timeouts, Endlagen, Blockierschutz, Positionshaltung bei Stopp
+
+**In Arbeit, nicht committet** (lokal auf dem Entwicklungs-PC):
+
+| Datei | Änderung |
+|---|---|
+| `test_run.c` | Test B: Landegeschwindigkeit von Stufe 4 auf 5, Landeziel 95 statt 25 Inkremente unter der Referenz, lineare Interpolation der Berührposition zwischen zwei Abtastungen, Aufsetzgeschwindigkeit je Zyklus als 9. Feld im Telegramm `TEST_B_CYCLE` |
+| `MainWindow.xaml.cs` | Zeigt diese Geschwindigkeit im Test-B-Log an (`v: … inc/ms`) |
+| `.vscode/tasks.json` | `-hardRst` in den Flash-Tasks |
+
+Diese Firmware ist **gebaut und auf das Board geflasht**, aber **noch nicht im Test B an der Maschine geprüft**.
+
+---
+
+## 8. Offene Punkte
+
+1. **Test B mit der neuen Firmware fahren.** Prüfen, ob die Streuung kleiner als 10 Inkremente bleibt und ob die Nadel beim Aufsetzen sauber landet: kein Rückprall, kein Hängen, kein Überschwingen. Passt alles, committen und als **v1.2.2** taggen. Die Version wird an drei Stellen gepflegt: `main.h`, `MnpControl.csproj` plus Fenstertitel und `MimotReportGenerator.cs`. Wenn nicht, die Änderungen in `test_run.c` zurücknehmen (`git checkout`).
+2. Die Messwerte von Test B mit Interpolation lassen sich **nicht direkt** mit älteren Messungen ohne Interpolation vergleichen.
+3. **Zugang übergeben:** Das GitHub-Repository liegt im Account `marka87`. Den Nachfolger als Collaborator eintragen oder das Repository auf das Firmenkonto übertragen.
+4. `.vscode/settings.json` enthält feste Pfade (CubeIDE-Version, Workspace `C:\temp\stm32_ws`). Auf einem neuen PC anpassen.
+
+---
+
+## 9. Arbeitsweise und Versionierung
+
+- Kleine, gezielte Änderungen, keine großen Umbauten an funktionierenden Teilen.
+- Vor jedem Commit beide Builds laufen lassen: Firmware mit 0 Fehlern und 0 Warnungen, PC-Software mit 0 Fehlern.
+- Versionsnummern nach SemVer: Bugfix erhöht die letzte Stelle (1.2.1 → 1.2.2), neue Funktion die mittlere (1.2.x → 1.3.0). Danach `git tag -a vX.Y.Z` und Push mit `--tags`.
