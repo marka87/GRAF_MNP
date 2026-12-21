@@ -68,13 +68,16 @@ Erwartet werden **0 Fehler und 0 Warnungen**. Ergebnis ist `Software/GRAF_MNPA/D
 ### Flashen
 J-Link anschließen und die Versorgung des Boards einschalten. Dann:
 
-- In VS Code den Task **„STM32: Flash Debug (CubeProgrammer)“** ausführen. Er baut, flasht, verifiziert und setzt das Board per Hardware-Reset zurück (`-hardRst`).
-- Oder auf der Kommandozeile:
+- In VS Code den Task **„STM32: Flash Debug (CubeProgrammer)“** ausführen. Er baut, flasht, verifiziert und setzt das Board danach per Hardware-Reset zurück.
+- Oder auf der Kommandozeile, als **zwei getrennte Aufrufe**:
   ```powershell
-  STM32_Programmer_CLI.exe -c port=JLINK index=0 -d Software\GRAF_MNPA\Debug\GRAF_MNPA.elf -v -hardRst
+  STM32_Programmer_CLI.exe -c port=JLINK index=0 -d Software\GRAF_MNPA\Debug\GRAF_MNPA.elf -v
+  ```
+  ```powershell
+  STM32_Programmer_CLI.exe -c port=JLINK index=0 -hardRst
   ```
 
-> **Achtung:** Mit `-rst` statt `-hardRst` bleibt das Board nach dem Flashen angehalten und startet nicht. In dem Fall erneut aufrufen: `STM32_Programmer_CLI.exe -c port=JLINK index=0 -hardRst`
+> **Achtung:** Steht der Reset (`-rst` oder `-hardRst`) im **selben** Aufruf wie `-d`, bleibt der Kern über den J-Link angehalten und das Board startet nicht. Der Reset muss ein eigener Aufruf sein. Startet das Board nicht, den zweiten Befehl oben einfach noch einmal ausführen.
 
 ---
 
@@ -168,7 +171,7 @@ Im Leerlauf schickt der Controller laufend Statuszeilen der Form `1;0.032;0;1;0;
 |---|---|
 | `test_run.c` | Test B: Landegeschwindigkeit von Stufe 4 auf 5, Landeziel 95 statt 25 Inkremente unter der Referenz, lineare Interpolation der Berührposition zwischen zwei Abtastungen, Aufsetzgeschwindigkeit je Zyklus als 9. Feld im Telegramm `TEST_B_CYCLE` |
 | `MainWindow.xaml.cs` | Zeigt diese Geschwindigkeit im Test-B-Log an (`v: … inc/ms`) |
-| `.vscode/tasks.json` | `-hardRst` in den Flash-Tasks |
+| `.vscode/tasks.json` | Flash-Tasks setzen das Board nach dem Flashen per Hard-Reset zurück (eigener Aufruf nach dem Download) |
 | `Auslieferung/` | Paket zum direkten Benutzen (Abschnitt 4a) |
 
 Test B mit dieser Firmware wurde an der Maschine mit **3 Nadelschlitten** erfolgreich gefahren.

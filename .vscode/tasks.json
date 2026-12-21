@@ -46,7 +46,7 @@
       ]
     },
     {
-      "label": "STM32: Flash Debug (CubeProgrammer)",
+      "label": "STM32: Download Debug (CubeProgrammer)",
       "type": "shell",
       "command": "${config:stm32.programmerCliPath}",
       "args": [
@@ -54,14 +54,13 @@
         "port=${config:stm32.programmerPort} index=${config:stm32.debugProbeIndex}",
         "-d",
         "${workspaceFolder}\\Software\\GRAF_MNPA\\Debug\\GRAF_MNPA.elf",
-        "-v",
-        "-hardRst"
+        "-v"
       ],
       "problemMatcher": [],
       "dependsOn": "STM32: Build Debug (CubeIDE)"
     },
     {
-      "label": "STM32: Flash Release (CubeProgrammer)",
+      "label": "STM32: Download Release (CubeProgrammer)",
       "type": "shell",
       "command": "${config:stm32.programmerCliPath}",
       "args": [
@@ -69,11 +68,36 @@
         "port=${config:stm32.programmerPort} index=${config:stm32.debugProbeIndex}",
         "-d",
         "${workspaceFolder}\\Software\\GRAF_MNPA\\Release\\GRAF_MNPA.elf",
-        "-v",
-        "-hardRst"
+        "-v"
       ],
       "problemMatcher": [],
       "dependsOn": "STM32: Build Release (CubeIDE)"
+    },
+    {
+      "label": "STM32: Flash Debug (CubeProgrammer)",
+      "detail": "Build, Download, dann Hard-Reset als eigener Aufruf (im selben Aufruf bleibt der Kern angehalten)",
+      "type": "shell",
+      "command": "${config:stm32.programmerCliPath}",
+      "args": [
+        "-c",
+        "port=${config:stm32.programmerPort} index=${config:stm32.debugProbeIndex}",
+        "-hardRst"
+      ],
+      "problemMatcher": [],
+      "dependsOn": "STM32: Download Debug (CubeProgrammer)"
+    },
+    {
+      "label": "STM32: Flash Release (CubeProgrammer)",
+      "detail": "Build, Download, dann Hard-Reset als eigener Aufruf (im selben Aufruf bleibt der Kern angehalten)",
+      "type": "shell",
+      "command": "${config:stm32.programmerCliPath}",
+      "args": [
+        "-c",
+        "port=${config:stm32.programmerPort} index=${config:stm32.debugProbeIndex}",
+        "-hardRst"
+      ],
+      "problemMatcher": [],
+      "dependsOn": "STM32: Download Release (CubeProgrammer)"
     }
   ]
 }

@@ -20,12 +20,18 @@ if not defined CLI (
 echo Programmer: %CLI%
 echo Firmware:   %ELF%
 echo.
-"%CLI%" -c port=JLINK index=0 -d "%ELF%" -v -hardRst
-if errorlevel 1 (
-    echo.
-    echo *** FEHLER beim Flashen. J-Link angeschlossen? Board versorgt? ***
-) else (
-    echo.
-    echo Firmware erfolgreich geflasht, Board wurde neu gestartet.
-)
+"%CLI%" -c port=JLINK index=0 -d "%ELF%" -v
+if errorlevel 1 goto fehler
+rem Reset als eigener Aufruf: im selben Aufruf wie -d bleibt der Kern ueber J-Link angehalten
+"%CLI%" -c port=JLINK index=0 -hardRst
+if errorlevel 1 goto fehler
+echo.
+echo Firmware erfolgreich geflasht, Board wurde neu gestartet.
 pause
+exit /b 0
+
+:fehler
+echo.
+echo *** FEHLER beim Flashen. J-Link angeschlossen? Board versorgt? ***
+pause
+exit /b 1
