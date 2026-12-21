@@ -1,0 +1,22 @@
+GRAF MNP / MIMOT NPA - Auslieferung v1.2.2
+===========================================
+
+Inhalt
+  PC-Software\MnpControl.exe   Bedienoberflaeche. Laeuft ohne Installation (.NET ist eingebaut).
+  Firmware\GRAF_MNPA_v1.2.2.elf Firmware fuer das Controller-Board (STM32F746).
+  Flash.bat                    Flasht die Firmware per J-Link und startet das Board neu.
+
+Benutzen
+  1. Board einschalten, USB-Kabel anstecken.
+  2. PC-Software\MnpControl.exe starten.
+  3. COM-Port waehlen und verbinden (115200 Baud).
+  4. Referenzieren, danach Test A, Test B oder Mimot-Test starten.
+
+Firmware flashen (nur noetig bei neuem Board oder neuer Firmware)
+  Voraussetzung: STM32CubeIDE (unter C:\ST) oder STM32CubeProgrammer installiert,
+                 SEGGER J-Link am SWD-Anschluss, J-Link-Treiber installiert.
+  1. J-Link anschliessen, Board versorgen.
+  2. MnpControl schliessen oder trennen.
+  3. Flash.bat doppelklicken.
+
+Aendern und neu bauen: siehe UEBERGABE.md im Projektordner.

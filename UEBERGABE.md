@@ -1,8 +1,10 @@
 # Projektübergabe GRAF MNP / MIMOT NPA
 
-Stand: 18.12.2026 · Version **1.2.1** (Git-Tag `v1.2.1`) plus noch nicht committete Änderungen (siehe Abschnitt 7)
+Stand: 21.12.2026 · Version **1.2.2** (Git-Tag `v1.2.2`)
 
 Dieses Dokument erklärt, was das Projekt ist, wie man es baut, flasht und bedient, was läuft und was offen ist.
+
+> **Nur benutzen, nichts ändern?** Ordner `Auslieferung/v1.2.2/` öffnen und `LIESMICH.txt` lesen: `PC-Software\MnpControl.exe` läuft ohne Installation, `Flash.bat` flasht die Firmware. Wie das Paket neu erzeugt wird, steht in Abschnitt 4a.
 
 ---
 
@@ -83,6 +85,18 @@ dotnet build SW_WIN/MnpControl/MnpControl.csproj -c Release
 ```
 Danach `SW_WIN\MnpControl\bin\Release\net8.0-windows\MnpControl.exe` starten. Der Fenstertitel zeigt die Version.
 
+## 4a. Auslieferungspaket erzeugen
+
+Das Paket in `Auslieferung/vX.Y.Z/` enthält die Firmware, eine EXE ohne Installationsbedarf, `Flash.bat` und `LIESMICH.txt`. Im Git stehen nur `Flash.bat` und `LIESMICH.txt`; EXE und Firmware sind zu groß (EXE ca. 70 MB) und werden aus dem Tag neu erzeugt:
+
+```powershell
+dotnet publish SW_WIN/MnpControl/MnpControl.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o Auslieferung/vX.Y.Z/PC-Software
+```
+```powershell
+New-Item -ItemType Directory -Force Auslieferung/vX.Y.Z/Firmware; Copy-Item Software/GRAF_MNPA/Debug/GRAF_MNPA.elf Auslieferung/vX.Y.Z/Firmware/GRAF_MNPA_vX.Y.Z.elf
+```
+Bei einer neuen Version den Ordner kopieren und den Dateinamen der Firmware in `Flash.bat` anpassen. `Flash.bat` sucht den `STM32_Programmer_CLI.exe` erst in einer Einzelinstallation des CubeProgrammers, dann unter `C:\ST` (CubeIDE).
+
 ---
 
 ## 5. Bedienung (Kurzfassung)
@@ -142,27 +156,28 @@ Im Leerlauf schickt der Controller laufend Statuszeilen der Form `1;0.032;0;1;0;
 
 ## 7. Programmstand
 
-**Freigegebener Stand: v1.2.1** (Tag `v1.2.1`, Branch `main`, auf GitHub gepusht). Das funktioniert:
+**Freigegebener Stand: v1.2.2** (Tag `v1.2.2`, Branch `main`). Das funktioniert:
 - Referenzlauf, Test A, Test B mit Antastung, Kalibrierung und Streuungsmessung
 - SNO-Prüfung
 - Mimot-Prüfbericht als TXT und HTML
 - Schutzfunktionen: Timeouts, Endlagen, Blockierschutz, Positionshaltung bei Stopp
 
-**In Arbeit, nicht committet** (lokal auf dem Entwicklungs-PC):
+**Neu in v1.2.2** (gegenüber v1.2.1):
 
 | Datei | Änderung |
 |---|---|
 | `test_run.c` | Test B: Landegeschwindigkeit von Stufe 4 auf 5, Landeziel 95 statt 25 Inkremente unter der Referenz, lineare Interpolation der Berührposition zwischen zwei Abtastungen, Aufsetzgeschwindigkeit je Zyklus als 9. Feld im Telegramm `TEST_B_CYCLE` |
 | `MainWindow.xaml.cs` | Zeigt diese Geschwindigkeit im Test-B-Log an (`v: … inc/ms`) |
 | `.vscode/tasks.json` | `-hardRst` in den Flash-Tasks |
+| `Auslieferung/` | Paket zum direkten Benutzen (Abschnitt 4a) |
 
-Diese Firmware ist **gebaut und auf das Board geflasht**, aber **noch nicht im Test B an der Maschine geprüft**.
+Test B mit dieser Firmware wurde an der Maschine mit **3 Nadelschlitten** erfolgreich gefahren.
 
 ---
 
 ## 8. Offene Punkte
 
-1. **Test B mit der neuen Firmware fahren.** Prüfen, ob die Streuung kleiner als 10 Inkremente bleibt und ob die Nadel beim Aufsetzen sauber landet: kein Rückprall, kein Hängen, kein Überschwingen. Passt alles, committen und als **v1.2.2** taggen. Die Version wird an drei Stellen gepflegt: `main.h`, `MnpControl.csproj` plus Fenstertitel und `MimotReportGenerator.cs`. Wenn nicht, die Änderungen in `test_run.c` zurücknehmen (`git checkout`).
+1. Die Version wird an vier Stellen gepflegt: `main.h`, `MnpControl.csproj`, `MainWindow.xaml` (Fenstertitel und Fußzeile) und `MimotReportGenerator.cs`.
 2. Die Messwerte von Test B mit Interpolation lassen sich **nicht direkt** mit älteren Messungen ohne Interpolation vergleichen.
 3. **Zugang übergeben:** Das GitHub-Repository liegt im Account `marka87`. Den Nachfolger als Collaborator eintragen oder das Repository auf das Firmenkonto übertragen.
 4. `.vscode/settings.json` enthält feste Pfade (CubeIDE-Version, Workspace `C:\temp\stm32_ws`). Auf einem neuen PC anpassen.

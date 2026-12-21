@@ -23,3 +23,5 @@
 **/.vs/
 /SW_WIN/MnpControl/obj
 /SW_WIN/MnpControl/bin
+/Auslieferung/*/PC-Software
+/Auslieferung/*/Firmware

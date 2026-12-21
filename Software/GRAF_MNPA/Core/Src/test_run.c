@@ -60,7 +60,8 @@ static int32_t get_test_a_up_overshoot(uint8_t speed) {
 /* Test B Parameter */
 #define TEST_B_FAST_SPEED_LEVEL      8u    /* Schnelle Verfahrfahrt (wie Naehmaschine) */
 #define TEST_B_SETUP_PROBE_SPEED     3u    /* Sanfte Suchfahrt ueber die gesamte Hoehe (egal ob 2mm oder 10mm Bauteil) */
-#define TEST_B_LANDING_SPEED         4u    /* Landebahn vor Kontakt: Stufe 4 (8 inc/ms = 0.20V P-Kraft) verhindert Reibungshaenger */
+#define TEST_B_LANDING_SPEED         5u    /* Landebahn vor Kontakt: Stufe 5 (14 inc/ms) - Versuch gegen Rueckprall/Haenger schwergaengiger Schlitten (vorher 4) */
+#define TEST_B_LANDING_TARGET_DEPTH  95    /* Ziel unter z_ref: Lage-P (0.12*95 = 11.4 inc/ms; 120 -> B-Streuung >10 inc) haelt Landestufe bis zum Kontakt, statt abzuklingen -> kein Kriechen bei schwergaengigen Schlitten */
 #define TEST_B_TRIGGER_DELTA_MV_DEF  1500u /* TTL-Logik: 1.5V Schaltschwelle ueber Ruhe-Baseline */
 
 /* 1+N+1 Prinzip: Ersttastung (Kalibrierung) und Abschluss-Bremsfahrt.
@@ -150,6 +151,11 @@ static bool                   s_no_sen_tripped_in_cycle = false;
  * TEST_B_CYCLE-Telegramme (gleiches Format wie bisher) ausgegeben. */
 #define TEST_B_MAX_TRACKED_CYCLES 2000u
 static int16_t                s_cycle_deltas[TEST_B_MAX_TRACKED_CYCLES];
+/* Diagnose: Ist-Geschwindigkeit beim Ausloesen [0.1 Inc/ms], um Streuung vs. Aufsetzgeschwindigkeit zu vergleichen */
+static int16_t                s_cycle_touch_v10[TEST_B_MAX_TRACKED_CYCLES];
+/* Vorheriger FAST_DOWN-Takt: Beruehrposition zwischen zwei Abtastungen interpolieren (sonst Streuung ~ v * 1 ms) */
+static int32_t                s_prev_down_z;
+static uint16_t               s_prev_down_ds;
 
 /* 4-Sample Exponential Moving Average Filter fÃ¼r Drucksensor */
 static uint16_t read_filtered_ds(void) {
@@ -603,6 +609,10 @@ TestRunResult_t TestRun_Tick(bool tick_100ms_elapsed) {
             }
         }
         else if (s_phase == PHASE_B_FAST_DOWN) {
+            int32_t  prev_z  = s_prev_down_z;
+            uint16_t prev_ds = s_prev_down_ds;
+            s_prev_down_z  = z_pos;
+            s_prev_down_ds = ds_value;
             /* 2-Stufen-Bremsung mit Landebahn:
              * 1. Freiflug oberhalb braking_zone: Volle Reisegeschwindigkeit
              * 2. Bremszone (braking_zone bis landing_zone): Stufe 6 (22 Inc/ms) baut Hauptenergie ab
@@ -616,7 +626,7 @@ TestRunResult_t TestRun_Tick(bool tick_100ms_elapsed) {
                 Z_PID_SetSpeedLevel(TEST_B_LANDING_SPEED);
             }
 
-            int32_t down_target = s_scatter_stats.z_ref_pos - 25;
+            int32_t down_target = s_scatter_stats.z_ref_pos - TEST_B_LANDING_TARGET_DEPTH;
             if (down_target < (int32_t)z_encoder_start) down_target = (int32_t)z_encoder_start;
             update_target_range(down_target);
             Z_Target_SetRequestedDirect((uint32_t)down_target);
@@ -648,6 +658,13 @@ TestRunResult_t TestRun_Tick(bool tick_100ms_elapsed) {
                 s_ds_accel_fault_debounce = 0;
                 if (ds_value >= s_ds_trigger_threshold) {
                     int32_t touch_pos = z_pos;
+                    /* Schwellen-Durchgang linear zwischen Vortakt und aktuellem Takt; nur plausibel wenn Vortakt unter Schwelle und max. 40 Inc entfernt */
+                    if (prev_ds < s_ds_trigger_threshold && prev_z > z_pos && prev_z - z_pos <= 40) {
+                        int32_t dz   = prev_z - z_pos;
+                        int32_t over = (int32_t)ds_value - (int32_t)s_ds_trigger_threshold;
+                        int32_t span = (int32_t)ds_value - (int32_t)prev_ds;
+                        touch_pos = z_pos + (dz * over + span / 2) / span;
+                    }
                     int32_t delta = touch_pos - s_scatter_stats.z_ref_pos;
                     s_scatter_stats.last_delta = delta;
                     if (touch_pos < s_scatter_stats.z_min_pos) s_scatter_stats.z_min_pos = touch_pos;
@@ -662,6 +679,7 @@ TestRunResult_t TestRun_Tick(bool tick_100ms_elapsed) {
                     /* Delta im RAM merken (kein UART hier -> Zeit-kritischer Regelkreis bleibt unberuehrt) */
                     if (s_current_cycle < TEST_B_MAX_TRACKED_CYCLES) {
                         s_cycle_deltas[s_current_cycle] = (int16_t)delta;
+                        s_cycle_touch_v10[s_current_cycle] = (int16_t)(fabsf(Z_PID_GetCurrentActualVelocity()) * 10.0f);
                     }
 
                     s_current_cycle++;
@@ -851,11 +869,11 @@ void TestRun_DumpCyclesUART(void) {
         int32_t touch_pos = s_scatter_stats.z_ref_pos + s_cycle_deltas[i];
         char cycle_msg[120];
         snprintf(cycle_msg, sizeof(cycle_msg),
-                 "TEST_B_CYCLE:%lu;%ld;%d;%ld;%ld;%ld;%.1f;%lu\r\n",
+                 "TEST_B_CYCLE:%lu;%ld;%d;%ld;%ld;%ld;%.1f;%lu;%.1f\r\n",
                  (unsigned long)(i + 1), (long)touch_pos, (int)s_cycle_deltas[i],
                  (long)s_scatter_stats.z_min_pos, (long)s_scatter_stats.z_max_pos,
                  (long)s_scatter_stats.scatter_range, (double)s_scatter_stats.mean_pos,
-                 0UL);
+                 0UL, (double)s_cycle_touch_v10[i] / 10.0);
         uart_send_text(cycle_msg, 20);
     }
 }

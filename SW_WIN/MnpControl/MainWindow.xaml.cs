@@ -575,7 +575,8 @@ namespace MnpControl
                     }
                     string sign = delta >= 0 ? "+" : "";
                     string timeStr = elapsedMs > 0 ? $" | Zeit: {elapsedMs / 1000.0f:F2}s" : "";
-                    string line = $"Zyklus {cycle:D2}: {touchPos,5} inc (Δ {sign}{delta,3} inc){timeStr} | Min: {minPos} | Max: {maxPos} | Spanne: {range} inc";
+                    string vStr = parts.Length >= 9 ? $" | v: {parts[8]} inc/ms" : "";
+                    string line = $"Zyklus {cycle:D2}: {touchPos,5} inc (Δ {sign}{delta,3} inc){timeStr}{vStr} | Min: {minPos} | Max: {maxPos} | Spanne: {range} inc";
                     AppendTestBLog(line);
                     AddScatterPoint(cycle, touchPos, delta, minPos, maxPos, range, mean, elapsedMs);
                 }

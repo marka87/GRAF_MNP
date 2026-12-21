@@ -54,7 +54,8 @@
         "port=${config:stm32.programmerPort} index=${config:stm32.debugProbeIndex}",
         "-d",
         "${workspaceFolder}\\Software\\GRAF_MNPA\\Debug\\GRAF_MNPA.elf",
-        "-v"
+        "-v",
+        "-hardRst"
       ],
       "problemMatcher": [],
       "dependsOn": "STM32: Build Debug (CubeIDE)"
@@ -68,7 +69,8 @@
         "port=${config:stm32.programmerPort} index=${config:stm32.debugProbeIndex}",
         "-d",
         "${workspaceFolder}\\Software\\GRAF_MNPA\\Release\\GRAF_MNPA.elf",
-        "-v"
+        "-v",
+        "-hardRst"
       ],
       "problemMatcher": [],
       "dependsOn": "STM32: Build Release (CubeIDE)"
