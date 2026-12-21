@@ -158,6 +158,44 @@ Im Leerlauf schickt der Controller laufend Statuszeilen der Form `1;0.032;0;1;0;
 
 ---
 
+## 6a. Stellschrauben
+
+Wenn ein Nadelschlitten anders reagiert (schwergängiger, leichter, anderer Sensor), sind das die Werte, an denen man dreht. Erst die Werte probieren, die **ohne Flashen** gehen.
+
+### Ohne Flashen (GUI oder serieller Befehl, gilt bis zum Ausschalten)
+
+| Was | Wie | Standard | Wirkung |
+|---|---|---|---|
+| Geschwindigkeitsstufe (Test A/B) | GUI-Schieberegler bzw. Befehl `V=` | 8 | Schnellere Stufe = mehr Zyklen pro Minute, aber mehr Überschwingen oben |
+| Schaltschwelle Drucksensor | GUI bzw. `CFG_TB:<dmot>;<mV>` | 1500 mV über Ruhewert | Kleiner = früheres Auslösen, empfindlicher gegen Rauschen. Grenzen 20 … 4700 mV (fest in der Firmware) |
+| Druckmotor-Spannung | GUI bzw. `CFG_TB:<V>;<mV>` | 3,5 V | Gegendruck auf die Nadel, verhindert Fehlauslösung |
+| Lage- und Geschwindigkeitsregler | Fenster „Kaskaden-Regelung (PID) Tuning“ bzw. `PP=kp,ki,kd`, `PV=kp,ki,kd` | Preset „Stabil (Empfohlen)“ | Regelverhalten der Z-Achse. Eigene Presets speichert die GUI in `%AppData%\MnpControl\pid_z_presets.json` |
+
+### Mit Neu-Kompilieren (`#define` oben in `Core/Src/test_run.c`)
+
+| `#define` | Wert | Bedeutung / was passiert bei Änderung |
+|---|---|---|
+| `TEST_B_LANDING_SPEED` | 5 | Stufe auf der „Landebahn“ kurz vor dem Kontakt. Höher = weniger Hängen bei schwergängigen Schlitten, aber härteres Aufsetzen. Mit 4 blieben schwergängige Schlitten hängen. |
+| `TEST_B_LANDING_TARGET_DEPTH` | 95 | Wie weit unter dem Kontaktpunkt das Fahrziel liegt (Inkremente). Größer = Achse bremst vor dem Kontakt weniger ab. Mit 25 kroch die Nadel, mit 120 stieg die Streuung über 10 inc. |
+| `TEST_B_FAST_SPEED_LEVEL` | 8 | Standardstufe der schnellen Zyklen, wenn die GUI keine schickt |
+| `TEST_B_SETUP_PROBE_SPEED` | 3 | Stufe der ersten Suchfahrt zum Bauteil |
+| `TEST_B_INITIAL_PROBE_SPEED` | 2 | Stufe beim Andrücken zur Kennlinienaufnahme und beim Zurückfahren |
+| `TEST_B_INITIAL_SETTLE_MIN_MS` | 300 | Mindestwartezeit nach der Kennlinienaufnahme, bis der Sensor ruhig ist |
+| `TEST_B_BASELINE_TOLERANCE_ADC` | 50 | Wie nah der Sensor am Ruhewert sein muss, bevor die schnellen Zyklen starten |
+| `TEST_B_FINAL_BRAKE_SPEED` | 3 | Stufe der letzten Fahrt nach oben nach dem letzten Zyklus |
+| `TEST_B_FINAL_TARGET_MARGIN` | 50 | Endposition über dem SNO-Sensor nach Testende (Inkremente) |
+| `TEST_A_UP_TARGET_HEIGHT` | 250 | Test A: Zielhöhe über dem SNO-Sensor |
+| `GO_UP_OVERSHOOT` | 350 | Wie weit über dem SNO gefahren werden darf, bevor „NO-Sen fehlt“ ausgelöst wird |
+| `TEST_D_MOT_VOLTAGE_DEFAULT` | 3,5 V | Startwert der Druckmotor-Spannung (siehe oben, per GUI änderbar) |
+
+Zonen in Test B (in `TestRun_Tick`, relativ zum Kontaktpunkt): Kontaktzone +35, Landezone +150, Bremszone `Stufe × 80` (mindestens 300), Startzone +1300 Inkremente.
+
+> **Nicht ändern**, das sind geschützte Grenzen (siehe `CLAUDE.md`): Timeout der sanften Antastung (15 s), Grenzen der Kennlinienaufnahme (30 inc Federweg, 3890/3500 ADC), Schwelle mindestens 75 ADC, Headroom 4050 ADC, 4700-mV-Deckel, Blockierschutz, Toleranzen im Prüfbericht.
+
+Nach jeder Änderung: bauen (0 Warnungen), flashen, mindestens einen Test B mit 100 Zyklen fahren, dabei auf Streuung ≤ 10 inc und sauberes Aufsetzen achten.
+
+---
+
 ## 7. Programmstand
 
 **Freigegebener Stand: v1.3.0** (Tag `v1.3.0`, Branch `main`). Das funktioniert:
