@@ -1,10 +1,10 @@
 # Projektübergabe GRAF MNP / MIMOT NPA
 
-Stand: 21.12.2026 · Version **1.2.2** (Git-Tag `v1.2.2`)
+Stand: 21.12.2026 · Version **1.3.0** (Git-Tag `v1.3.0`)
 
 Dieses Dokument erklärt, was das Projekt ist, wie man es baut, flasht und bedient, was läuft und was offen ist.
 
-> **Nur benutzen, nichts ändern?** Ordner `Auslieferung/v1.2.2/` öffnen und `LIESMICH.txt` lesen: `PC-Software\MnpControl.exe` läuft ohne Installation, `Flash.bat` flasht die Firmware. Wie das Paket neu erzeugt wird, steht in Abschnitt 4a.
+> **Nur benutzen, nichts ändern?** Ordner `Auslieferung/v1.3.0/` öffnen und `LIESMICH.txt` lesen: `PC-Software\MnpControl.exe` läuft ohne Installation, `Flash.bat` flasht die Firmware. Wie das Paket neu erzeugt wird, steht in Abschnitt 4a.
 
 ---
 
@@ -118,6 +118,7 @@ Wichtige serielle Befehle, falls man ohne GUI testen will (jeweils mit `\n` absc
 | `CFG_TB:...` / `CFG_TB?` | Test-B-Parameter setzen / abfragen |
 | `q` | Stopp |
 | `SNO?` | SNO-Werte abfragen |
+| `VER?` | Firmware-Version abfragen, Antwort `FW:1.3.0`. Die GUI fragt sie beim Verbinden ab und zeigt sie im Fenstertitel. |
 | `PP?` `PV?` `V?` `L?` `CFG?` | Regler- und Statuswerte abfragen (nur lesen) |
 | `Z1500` | Z-Achse auf Position 1500 fahren |
 | `r` | Relais an/aus |
@@ -159,11 +160,18 @@ Im Leerlauf schickt der Controller laufend Statuszeilen der Form `1;0.032;0;1;0;
 
 ## 7. Programmstand
 
-**Freigegebener Stand: v1.2.2** (Tag `v1.2.2`, Branch `main`). Das funktioniert:
+**Freigegebener Stand: v1.3.0** (Tag `v1.3.0`, Branch `main`). Das funktioniert:
 - Referenzlauf, Test A, Test B mit Antastung, Kalibrierung und Streuungsmessung
 - SNO-Prüfung
 - Mimot-Prüfbericht als TXT und HTML
 - Schutzfunktionen: Timeouts, Endlagen, Blockierschutz, Positionshaltung bei Stopp
+
+**Neu in v1.3.0** (gegenüber v1.2.2):
+
+| Datei | Änderung |
+|---|---|
+| `main.c` | Befehl `VER?` liefert die Firmware-Version (`FW:x.y.z`) |
+| `MainWindow.xaml.cs` | Fragt beim Verbinden `VER?` ab und zeigt die Firmware-Version im Fenstertitel |
 
 **Neu in v1.2.2** (gegenüber v1.2.1):
 

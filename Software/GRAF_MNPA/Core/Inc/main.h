@@ -41,7 +41,7 @@ extern "C" {
 
 /* Exported constants --------------------------------------------------------*/
 /* USER CODE BEGIN EC */
-#define FIRMWARE_VERSION "1.2.2"
+#define FIRMWARE_VERSION "1.3.0"
 /* USER CODE END EC */
 
 /* Exported macro ------------------------------------------------------------*/

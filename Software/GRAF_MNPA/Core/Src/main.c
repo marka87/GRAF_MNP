@@ -491,6 +491,8 @@ void Process_UART_Command(const char *command) {
 		snprintf(response, sizeof(response), "ZLIM:%lu;%lu\r\n", lower_limit, upper_limit);
 	} else if (strcmp(command, "V?") == 0) {
 		snprintf(response, sizeof(response), "ZV:%u\r\n", Z_PID_GetSpeedLevel());
+	} else if (strcmp(command, "VER?") == 0) {
+		snprintf(response, sizeof(response), "FW:%s\r\n", FIRMWARE_VERSION);
 	} else if (strcmp(command, "SNO?") == 0) {
 		snprintf(response, sizeof(response), "SNO:%ld\r\n", (long)z_ax_no_pos);
 	} else if (command[0] == 'P' && command[1] == 'P' && command[2] == '=') {

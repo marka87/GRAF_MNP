@@ -1,9 +1,9 @@
-GRAF MNP / MIMOT NPA - Auslieferung v1.2.2
+GRAF MNP / MIMOT NPA - Auslieferung v1.3.0
 ===========================================
 
 Inhalt
   PC-Software\MnpControl.exe   Bedienoberflaeche. Laeuft ohne Installation (.NET ist eingebaut).
-  Firmware\GRAF_MNPA_v1.2.2.elf Firmware fuer das Controller-Board (STM32F746).
+  Firmware\GRAF_MNPA_v1.3.0.elf Firmware fuer das Controller-Board (STM32F746).
   Flash.bat                    Flasht die Firmware per J-Link und startet das Board neu.
 
 Benutzen

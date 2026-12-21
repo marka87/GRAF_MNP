@@ -2,7 +2,7 @@
 rem Flasht die GRAF-MNP-Firmware ueber J-Link (SWD) und startet das Board per Hardware-Reset neu.
 setlocal
 cd /d "%~dp0"
-set "ELF=Firmware\GRAF_MNPA_v1.2.2.elf"
+set "ELF=Firmware\GRAF_MNPA_v1.3.0.elf"
 
 rem STM32_Programmer_CLI suchen: erst Einzelinstallation des CubeProgrammers, dann CubeIDE unter C:\ST
 set "CLI=%ProgramFiles%\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin\STM32_Programmer_CLI.exe"

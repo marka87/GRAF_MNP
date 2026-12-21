@@ -151,6 +151,7 @@ namespace MnpControl
 
             // Subscribe to DataReceived event for instant data processing
             _devConnection.DataReceived += DevConnection_DataReceived;
+            SendCommand("VER?");
             SendCommand("PP?");
             SendCommand("L?");
             SendCommand("PV?");
@@ -514,6 +515,14 @@ namespace MnpControl
                 {
                     AppendLiveLog("RX ZLIM parse error: " + payload);
                 }
+                return;
+            }
+
+            if (msg.StartsWith("FW:", StringComparison.Ordinal))
+            {
+                string fw = msg[3..].Trim();
+                Title = $"{Title.Split("  |  Firmware ")[0]}  |  Firmware {fw}";
+                AppendLiveLog("RX Firmware " + fw);
                 return;
             }
 
